@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Budgr — Monthly Budget System</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link href="style.css" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- HEADER -->
+    <header>
+      <div class="logo">budg<span>r</span></div>
+      <div class="month-selector">
+        <span class="month-tag" id="currentMonthTag"></span>
+        <select id="monthSelect"></select>
+        <select id="yearSelect"></select>
+      </div>
+    </header>
+
+    <!-- MAIN APP -->
+    <div class="app">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <!-- INCOME CARD -->
+        <div class="card">
+          <div class="card-title">
+            <div class="dot" style="background: var(--accent)"></div>
+            Monthly Income
+          </div>
+          <div
+            class="income-display"
+            id="incomeDisplay"
+            onclick="openIncomeModal()"
+          >
+            <div>
+              <div class="stat-label">Total Income</div>
+              <div class="amount" id="incomeDisplayVal">GH₵ 0.00</div>
+            </div>
+            <div class="edit-hint">✏ tap to edit</div>
+          </div>
+        </div>
+
+        <!-- ADD EXPENSE CARD -->
+        <div class="card">
+          <div class="card-title">
+            <div class="dot" style="background: var(--accent4)"></div>
+            Add Expense
+          </div>
+
+          <div class="form-group">
+            <label>Description</label>
+            <input
+              type="text"
+              id="expDesc"
+              placeholder="e.g. Groceries at Melcom…"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Amount (GH₵)</label>
+            <input
+              type="number"
+              id="expAmount"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Category</label>
+            <select id="expCategory">
+              <option value="food">🍔 Food & Groceries</option>
+              <option value="rent">🏠 Rent & Housing</option>
+              <option value="transport">🚗 Transport</option>
+              <option value="utilities">💡 Utilities</option>
+              <option value="health">🏥 Health</option>
+              <option value="education">📚 Education</option>
+              <option value="entertainment">🎮 Entertainment</option>
+              <option value="clothing">👗 Clothing</option>
+              <option value="savings">💰 Savings</option>
+              <option value="other">📦 Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Date</label>
+            <div
+              class="dp-trigger"
+              id="expDateTrigger"
+              onclick="openDatePicker('expDate', 'expDateTrigger')"
+            >
+              <span class="dp-icon">📅</span>
+              <span class="dp-val" id="expDateDisplay">Select a date</span>
+              <span class="dp-arrow">›</span>
+            </div>
+            <input type="hidden" id="expDate" />
+          </div>
+
+          <button class="btn btn-primary" onclick="addExpense()">
+            + Add Expense
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <div class="main-content">
+        <!-- STATS -->
+        <div class="stats-grid">
+          <div class="stat income">
+            <div class="stat-label">Income</div>
+            <div class="stat-value" id="statIncome">0</div>
+            <div class="stat-sub">This month</div>
+          </div>
+          <div class="stat expense">
+            <div class="stat-label">Expenses</div>
+            <div class="stat-value" id="statExpense">0</div>
+            <div class="stat-sub" id="statExpenseSub">0 transactions</div>
+          </div>
+          <div class="stat balance" id="statBalanceCard">
+            <div class="stat-label">Remaining</div>
+            <div class="stat-value" id="statBalance">0</div>
+            <div class="stat-sub" id="statBalanceSub">—</div>
+          </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="card">
+          <div class="card-title">
+            <div class="dot" style="background: var(--accent3)"></div>
+            Spending Overview
+          </div>
+          <div class="chart-row">
+            <div>
+              <div class="chart-wrap">
+                <canvas id="pieChart"></canvas>
+                <div class="ring-label" id="pieCenter" style="display: none">
+                  <div class="pct" id="piePct">0%</div>
+                  <span class="sub">spent</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="cat-bars" id="catBars"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAR CHART -->
+        <div class="card">
+          <div class="card-title">
+            <div class="dot" style="background: var(--accent2)"></div>
+            Category Breakdown
+          </div>
+          <div style="height: 200px; position: relative">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <!-- EXPENSE LIST -->
+        <div class="card">
+          <div class="card-title">
+            <div class="dot" style="background: var(--accent4)"></div>
+            Transactions
+          </div>
+          <div class="expense-filters" id="filters"></div>
+          <div style="margin-top: 16px" id="expenseListWrap">
+            <div class="expense-list" id="expenseList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INCOME MODAL -->
+    <div class="modal-backdrop" id="incomeModal">
+      <div class="modal">
+        <div class="modal-title">Set Monthly Income</div>
+        <div class="form-group">
+          <label>Income Amount (GH₵)</label>
+          <input
+            type="number"
+            id="modalIncome"
+            placeholder="0.00"
+            min="0"
+            step="0.01"
+          />
+        </div>
+        <div class="form-group">
+          <label>Source (optional)</label>
+          <input
+            type="text"
+            id="modalIncomeSource"
+            placeholder="e.g. Salary, Freelance…"
+          />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" onclick="saveIncome()">
+            Save Income
+          </button>
+          <button class="btn btn-ghost" onclick="closeIncomeModal()">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDIT EXPENSE MODAL -->
+    <div class="modal-backdrop" id="editModal">
+      <div class="modal">
+        <div class="modal-title">Edit Expense</div>
+        <input type="hidden" id="editId" />
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" id="editDesc" />
+        </div>
+        <div class="form-group">
+          <label>Amount (GH₵)</label>
+          <input type="number" id="editAmount" min="0" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="editCategory">
+            <option value="food">🍔 Food & Groceries</option>
+            <option value="rent">🏠 Rent & Housing</option>
+            <option value="transport">🚗 Transport</option>
+            <option value="utilities">💡 Utilities</option>
+            <option value="health">🏥 Health</option>
+            <option value="education">📚 Education</option>
+            <option value="entertainment">🎮 Entertainment</option>
+            <option value="clothing">👗 Clothing</option>
+            <option value="savings">💰 Savings</option>
+            <option value="other">📦 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <div
+            class="dp-trigger"
+            id="editDateTrigger"
+            onclick="openDatePicker('editDate', 'editDateTrigger')"
+          >
+            <span class="dp-icon">📅</span>
+            <span class="dp-val" id="editDateDisplay">Select a date</span>
+            <span class="dp-arrow">›</span>
+          </div>
+          <input type="hidden" id="editDate" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" onclick="saveEdit()">
+            Save Changes
+          </button>
+          <button class="btn btn-ghost" onclick="closeEditModal()">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-wrap" id="toastWrap"></div>
+
+    <!-- CUSTOM DATE PICKER POPUP -->
+    <div class="dp-popup" id="dpPopup">
+      <div class="dp-chips" id="dpChips"></div>
+      <div class="dp-header">
+        <button class="dp-nav" id="dpPrev" onclick="dpNavMonth(-1)">
+          &#8249;
+        </button>
+        <span
+          class="dp-month-year"
+          id="dpMonthYear"
+          onclick="toggleMyGrid()"
+        ></span>
+        <button class="dp-nav" id="dpNext" onclick="dpNavMonth(1)">
+          &#8250;
+        </button>
+      </div>
+      <div class="dp-my-grid" id="dpMyGrid"></div>
+      <div class="dp-weekdays">
+        <div class="dp-wd">Su</div>
+        <div class="dp-wd">Mo</div>
+        <div class="dp-wd">Tu</div>
+        <div class="dp-wd">We</div>
+        <div class="dp-wd">Th</div>
+        <div class="dp-wd">Fr</div>
+        <div class="dp-wd">Sa</div>
+      </div>
+      <div class="dp-days" id="dpDays"></div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
